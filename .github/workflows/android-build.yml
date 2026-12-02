@@ -381,9 +381,14 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Set up Node (veraPDF as WebAssembly needs Node 22 or newer)
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
       - name: Install tools
         run: |
-          pip install pikepdf pillow odfpy reportlab numpy lxml pyzipper opencv-python-headless qrcodegen openpyxl python-pptx tifffile anki fonttools
+          pip install pikepdf pillow odfpy reportlab numpy lxml pyzipper opencv-python-headless qrcodegen openpyxl python-pptx tifffile anki fonttools cairosvg roman
           sudo apt-get update -qq
           sudo apt-get install -y -qq poppler-utils qpdf 7zip pandoc libreoffice-writer texlive-xetex texlive-latex-recommended texlive-fonts-recommended lmodern fonts-dejavu-core fonts-liberation
 
@@ -428,6 +433,39 @@ jobs:
 
       - name: Whole paragraph edit (re-wrap inside the text box, like WPS / Acrobat) - real code
         run: python3 tools/verify/paragraph_real_run_check.py
+
+      - name: A flat page must not be curved by "straighten curved lines" (real screenshot as fixture, curved pages still corrected)
+        run: python3 tools/verify/dewarp_flat_check.py
+
+      - name: AI reading assistant (requests and streamed answers against a local fake service, both protocols) - real code
+        run: python3 tools/verify/ai_client_real_run_check.py
+
+      - name: Waybill / delivery note fields (carrier, tracking number, weight, cash on delivery) - real code
+        run: python3 tools/verify/shipping_real_run_check.py
+
+      - name: Appendix numbering over several files (A, B, C ..., page numbers carried on, all or nothing) - real code
+        run: python3 tools/verify/appendix_real_run_check.py
+
+      - name: Basic PDF/UA structure, validated by veraPDF (ua1) and compared page by page - real code
+        run: python3 tools/verify/pdfua_real_run_check.py
+
+      - name: Spell-check logic (pieces, filters, grouping, replacement, language choice) - real code
+        run: python3 tools/verify/spell_real_run_check.py
+
+      - name: Edit text by LINE like WPS (pieces joined into lines, only the changed pieces rewritten) - real code
+        run: python3 tools/verify/text_lines_real_run_check.py
+
+      - name: Insert text where the page is tapped (real text, any rotation, Vietnamese fallback font) - real code
+        run: python3 tools/verify/text_insert_real_run_check.py
+
+      - name: PDF page as vector SVG against poppler (cairosvg) - real code
+        run: python3 tools/verify/svg_export_real_run_check.py
+
+      - name: CCITT Group 4 encoder and decoder against libtiff - real code
+        run: python3 tools/verify/ccitt4_real_run_check.py
+
+      - name: Java mirrors against the real Kotlin (PageRanges, PiiDetector, EsclProtocol) - real code
+        run: python3 tools/verify/mirror_vs_real_check.py
 
       - name: File version history (keep N, pin, restore) - real code on real files
         run: python3 tools/verify/file_versions_real_run_check.py
