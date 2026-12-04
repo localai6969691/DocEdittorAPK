@@ -388,7 +388,7 @@ jobs:
 
       - name: Install tools
         run: |
-          pip install pikepdf pillow odfpy reportlab numpy lxml pyzipper opencv-python-headless qrcodegen openpyxl python-pptx tifffile anki fonttools cairosvg roman
+          pip install pikepdf pillow odfpy reportlab numpy lxml pyzipper opencv-python-headless qrcodegen openpyxl python-pptx tifffile anki fonttools cairosvg roman scikit-image pypdfium2
           sudo apt-get update -qq
           sudo apt-get install -y -qq poppler-utils qpdf 7zip pandoc libreoffice-writer texlive-xetex texlive-latex-recommended texlive-fonts-recommended lmodern fonts-dejavu-core fonts-liberation
 
@@ -457,6 +457,12 @@ jobs:
 
       - name: Insert text where the page is tapped (real text, any rotation, Vietnamese fallback font) - real code
         run: python3 tools/verify/text_insert_real_run_check.py
+
+      - name: Edit a paragraph in place (keep-the-lines filter, box follows the zoom, clear of the keyboard, letter size) - real code
+        run: python3 tools/verify/inline_edit_real_run_check.py
+
+      - name: Edited / inserted text shows correctly in PDFium, the engine of Android's PdfRenderer - real code
+        run: python3 tools/verify/pdfium_cross_check.py
 
       - name: PDF page as vector SVG against poppler (cairosvg) - real code
         run: python3 tools/verify/svg_export_real_run_check.py
