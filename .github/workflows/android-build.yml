@@ -286,7 +286,7 @@ jobs:
             top=$(dirname "$(dirname "$top")")
             cp -R "$top/tools" .
             mkdir -p app/src/main/java/com/example/docscanner/util
-            cp "$top/app/src/main/java/com/example/docscanner/util/TesseractOcr.kt" app/src/main/java/com/example/docscanner/util/
+            cp "$top/app/src/main/java/com/example/docscanner/util/TesseractOcr.kt" "$top/app/src/main/java/com/example/docscanner/util/OcrHelper.kt" app/src/main/java/com/example/docscanner/util/
           fi
           test -f tools/verify/tessdata_pin_check.py
           test -f app/src/main/java/com/example/docscanner/util/TesseractOcr.kt
@@ -294,7 +294,7 @@ jobs:
       - name: Self-test of the pin check (no network)
         run: python3 tools/verify/tessdata_pin_check.py --selftest
 
-      - name: Download rus.traineddata and compare with the pinned SHA-256
+      - name: Download the traineddata files and compare with the pinned SHA-256
         run: python3 tools/verify/tessdata_pin_check.py
 
   # ---- Pure-logic and resource checks (phiên 24, TECHNICAL_DOCS.md 4.63-4.64): the Java copies / independent models that earlier sessions only ran by hand, plus the new ones.
@@ -388,9 +388,9 @@ jobs:
 
       - name: Install tools
         run: |
-          pip install pikepdf pillow odfpy reportlab numpy lxml pyzipper opencv-python-headless qrcodegen openpyxl python-pptx tifffile anki fonttools cairosvg roman scikit-image pypdfium2
+          pip install pikepdf pillow odfpy reportlab numpy lxml pyzipper opencv-python-headless qrcodegen openpyxl python-pptx tifffile anki fonttools cairosvg roman scikit-image pypdfium2 python-bidi arabic-reshaper
           sudo apt-get update -qq
-          sudo apt-get install -y -qq poppler-utils qpdf 7zip pandoc libreoffice-writer texlive-xetex texlive-latex-recommended texlive-fonts-recommended lmodern fonts-dejavu-core fonts-liberation
+          sudo apt-get install -y -qq poppler-utils qpdf 7zip pandoc libreoffice-writer texlive-xetex texlive-latex-recommended texlive-fonts-recommended lmodern fonts-dejavu-core fonts-liberation fonts-droid-fallback
 
       - name: Cache the toolchain
         uses: actions/cache@v4
@@ -446,6 +446,29 @@ jobs:
       - name: Appendix numbering over several files (A, B, C ..., page numbers carried on, all or nothing) - real code
         run: python3 tools/verify/appendix_real_run_check.py
 
+      - name: Real-estate document checklist (checkbox per item, auto page break) - real code
+        run: python3 tools/verify/checklist_real_run_check.py
+
+      - name: Insurance claim report (cover fields, one page per photo kept in order and aspect ratio) - real code
+        run: python3 tools/verify/insurance_report_real_run_check.py
+
+      - name: Rectangle and oval outlines as real PDF annotations (placement on rotated pages, the page underneath untouched) - real code
+        run: python3 tools/verify/shape_real_run_check.py
+
+      - name: Links the person draws (web, e-mail, jump to a page; the page destination is an indirect reference, never a copy of the page) - real code
+        run: python3 tools/verify/link_real_run_check.py
+
+      - name: Does a PDF carry real text (the question behind the Annotate warning) - real code
+        run: python3 tools/verify/text_probe_real_run_check.py
+
+      - name: New letters typed into a bold / italic line come out bold / italic (styled fallback faces, line and paragraph editors) - real code
+        run: python3 tools/verify/fallback_style_real_run_check.py
+
+      - name: Reflow reading view (reading order across columns, headings, list items, joined lines) - real code
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q tesseract-ocr tesseract-ocr-vie
+          python3 tools/verify/reflow_real_run_check.py
+
       - name: Basic PDF/UA structure, validated by veraPDF (ua1) and compared page by page - real code
         run: python3 tools/verify/pdfua_real_run_check.py
 
@@ -463,6 +486,21 @@ jobs:
 
       - name: Edited / inserted text shows correctly in PDFium, the engine of Android's PdfRenderer - real code
         run: python3 tools/verify/pdfium_cross_check.py
+
+      - name: Text typed next to existing text lines up with it (baseline, size, look, continues the line) - real code
+        run: python3 tools/verify/text_snap_real_run_check.py
+
+      - name: Pieces of text are joined into lines on every kind of page (per-letter pieces, mixed styles, columns, tables, turned pages) - real code
+        run: python3 tools/verify/lines_corpus_check.py
+
+      - name: A line edit needing a letter its font lacks is written in a fallback font (reads back right, nothing else changes) - real code
+        run: python3 tools/verify/text_fallback_real_run_check.py
+
+      - name: Word spaces drawn as TJ numbers (pdfTeX, XeLaTeX, Cairo) read back with spaces and survive an edit (table cell gaps, leading pen move) - real code
+        run: python3 tools/verify/tj_space_real_run_check.py
+
+      - name: Paragraph editing on pdfTeX PDFs (spaces are pen moves, justified paragraph keeps both margins) - real code
+        run: python3 tools/verify/tex_paragraph_real_run_check.py
 
       - name: PDF page as vector SVG against poppler (cairosvg) - real code
         run: python3 tools/verify/svg_export_real_run_check.py
@@ -498,6 +536,18 @@ jobs:
       - name: ZIP (AES-256) / TIFF / QR / XLSX / PPTX writers - real code, judged by 7-Zip, pyzipper, PIL, tifffile, OpenCV, qrcodegen, openpyxl, python-pptx
         run: python3 tools/verify/formats_real_run_check.py
 
+      - name: Identity-card QR code -> PDF form fields - real code
+        run: python3 tools/verify/id_card_form_check.py
+
+      - name: Live camera translation overlay arithmetic - real code
+        run: python3 tools/verify/live_overlay_check.py
+
+      - name: Send to Notion and share as a link, against stand-in servers - real code
+        run: python3 tools/verify/cloud_send_check.py
+
+      - name: Reading order by language (right-to-left, vertical), split double pages, reflow - real code
+        run: python3 tools/verify/reading_order_check.py
+
       - name: Reader remembers page AND zoom - real code
         run: python3 tools/verify/reading_positions_real_run_check.py
 
@@ -506,3 +556,4 @@ jobs:
 
       - name: Anki flash cards (.apkg / .tsv) - real code, imported into Anki itself
         run: python3 tools/verify/anki_real_run_check.py
+
